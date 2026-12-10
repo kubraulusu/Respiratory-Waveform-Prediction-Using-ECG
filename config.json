@@ -1,0 +1,30 @@
+{
+  "serial": {
+    "port": "COM5",
+    "baud": 921600
+  },
+  "session": {
+    "subject_id": "S01",
+    "day": 1,
+    "duration_sec": 60.0,
+    "placement": "mid_sternum",
+    "posture": "seated_upright",
+    "out_dir": "recordings"
+  },
+  "acquisition": {
+    "fs_hz": 250,
+    "imu_range_g": 2,
+    "imu_dlpf_hz": 21
+  },
+  "preprocessing": {
+    "fs_imu_down_hz": 10.0,
+    "window_sec": 10.0,
+    "step_sec": 5.0,
+    "block_sec": 15.0,
+    "target_day": null
+  },
+  "phases": [
+    { "start_s": 0.0, "end_s": 10.0, "name": "setup" },
+    { "start_s": 10.0, "end_s": 60.0, "name": "free_breathing_test" }
+  ]
+}

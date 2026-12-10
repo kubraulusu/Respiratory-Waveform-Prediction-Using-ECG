@@ -1,0 +1,38 @@
+[
+  {
+    "csv_file": "S01_day1_mid_sternum_20261210_083554.csv",
+    "n_rows": 15003,
+    "achieved_fs_hz": 250.0,
+    "std_dt_ms": 0.0007,
+    "gaps_gt_6ms": 0,
+    "usable_pct": 100.0,
+    "f50_snr_db": 33.46,
+    "mean_hr_bpm": 71.81,
+    "dominant_resp_hz": 0.05,
+    "pc1_var": 0.9707
+  },
+  {
+    "csv_file": "S01_day1_mid_sternum_20261210_084940.csv",
+    "n_rows": 15004,
+    "achieved_fs_hz": 250.0,
+    "std_dt_ms": 0.0005,
+    "gaps_gt_6ms": 0,
+    "usable_pct": 100.0,
+    "f50_snr_db": 28.62,
+    "mean_hr_bpm": 76.13,
+    "dominant_resp_hz": 0.2,
+    "pc1_var": 0.9473
+  },
+  {
+    "csv_file": "S01_day1_mid_sternum_test60s_20261209_195011.csv",
+    "n_rows": 15001,
+    "achieved_fs_hz": 250.0,
+    "std_dt_ms": 0.0004,
+    "gaps_gt_6ms": 0,
+    "usable_pct": 100.0,
+    "f50_snr_db": 40.8,
+    "mean_hr_bpm": 74.61,
+    "dominant_resp_hz": 0.05,
+    "pc1_var": 0.8167
+  }
+]

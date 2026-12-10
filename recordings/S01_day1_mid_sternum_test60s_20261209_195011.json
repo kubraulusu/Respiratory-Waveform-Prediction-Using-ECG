@@ -1,0 +1,25 @@
+{
+  "subject_id": "S01",
+  "day": 1,
+  "placement": "mid_sternum",
+  "posture": "seated_upright",
+  "fs_hz": 250,
+  "imu_range_g": 2,
+  "imu_dlpf_hz": 21,
+  "duration_target_s": 60.0,
+  "rows_written": 15001,
+  "start_utc": "2026-12-09T18:50:11.108051+00:00",
+  "phases_s": [
+    {
+      "start": 0.0,
+      "end": 10.0,
+      "name": "setup"
+    },
+    {
+      "start": 10.0,
+      "end": 60.0,
+      "name": "free_breathing_test"
+    }
+  ],
+  "csv_file": "S01_day1_mid_sternum_test60s_20261209_195011.csv"
+}

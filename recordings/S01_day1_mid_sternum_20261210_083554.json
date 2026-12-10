@@ -1,0 +1,29 @@
+{
+  "subject_id": "S01",
+  "day": 1,
+  "placement": "mid_sternum",
+  "posture": "seated_upright",
+  "serial_port": "COM5",
+  "baud_rate": 921600,
+  "fs_hz": 250,
+  "imu_range_g": 2,
+  "imu_dlpf_hz": 21,
+  "duration_target_s": 60.0,
+  "rows_written": 15003,
+  "lead_off_rows": 0,
+  "usable_ratio": 1.0,
+  "start_utc": "2026-12-10T07:35:54.734434+00:00",
+  "phases": [
+    {
+      "start_s": 0.0,
+      "end_s": 10.0,
+      "name": "setup"
+    },
+    {
+      "start_s": 10.0,
+      "end_s": 60.0,
+      "name": "free_breathing_test"
+    }
+  ],
+  "csv_file": "S01_day1_mid_sternum_20261210_083554.csv"
+}
