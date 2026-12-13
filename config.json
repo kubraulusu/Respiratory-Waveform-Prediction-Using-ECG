@@ -1,15 +1,15 @@
 {
   "serial": {
-    "port": "COM5",
+    "port": "auto",
     "baud": 921600
   },
   "session": {
-    "subject_id": "S01",
+    "subject_id": "S02",
     "day": 1,
-    "duration_sec": 60.0,
+    "duration_sec": 600,
     "placement": "mid_sternum",
     "posture": "seated_upright",
-    "out_dir": "recordings"
+    "out_dir": "recordings_test"
   },
   "acquisition": {
     "fs_hz": 250,
@@ -24,7 +24,35 @@
     "target_day": null
   },
   "phases": [
-    { "start_s": 0.0, "end_s": 10.0, "name": "setup" },
-    { "start_s": 10.0, "end_s": 60.0, "name": "free_breathing_test" }
+    {
+      "start_s": 0.0,
+      "end_s": 120.0,
+      "name": "natural_breathing",
+      "bpm": null
+    },
+    {
+      "start_s": 120.0,
+      "end_s": 240.0,
+      "name": "slow_breathing",
+      "bpm": 10
+    },
+    {
+      "start_s": 240.0,
+      "end_s": 360.0,
+      "name": "paced_breathing",
+      "bpm": 12
+    },
+    {
+      "start_s": 360.0,
+      "end_s": 480.0,
+      "name": "faster_breathing",
+      "bpm": 15
+    },
+    {
+      "start_s": 480.0,
+      "end_s": 600.0,
+      "name": "natural_breathing",
+      "bpm": null
+    }
   ]
 }
