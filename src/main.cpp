@@ -42,6 +42,24 @@ bool imuOK = false;
 uint64_t nextSampleUs = 0;
 uint32_t sampleCounter = 0;
 
+void handleSyncCommand() {
+    while (Serial.available() > 0) {
+
+        char command = Serial.read();
+
+        if (command == 'S') {
+
+            uint64_t syncTimeUs =
+                esp_timer_get_time();
+
+            Serial.printf(
+                "#SYNC,%llu\n",
+                (unsigned long long)syncTimeUs
+            );
+        }
+    }
+}
+
 // -------------------- SETUP --------------------
 void setup() {
     Serial.setTxBufferSize(4096);
@@ -78,6 +96,9 @@ void setup() {
 
 // -------------------- MAIN LOOP --------------------
 void loop() {
+
+    handleSyncCommand();
+
     uint64_t nowUs = esp_timer_get_time();
 
     if (nowUs >= nextSampleUs) {
