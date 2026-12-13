@@ -75,15 +75,22 @@ void setup() {
 
     // I2C & MPU6050 initialization
     Wire.begin(SDA_PIN, SCL_PIN);
-    Wire.setClock(400000); // 400 kHz Fast Mode I2C
+    Wire.setClock(100000);
 
     if (mpu.begin(0x68, &Wire)) {
         imuOK = true;
-        mpu.setAccelerometerRange(MPU6050_RANGE_2_G);   // +/- 2 g range
-        mpu.setFilterBandwidth(MPU6050_BAND_21_HZ);     // On-chip 21 Hz low-pass filter
+
+        mpu.setAccelerometerRange(MPU6050_RANGE_2_G);
+        mpu.setFilterBandwidth(MPU6050_BAND_21_HZ);
+
+        Wire.setClock(100000);
+
+        Serial.println("# INFO: MPU6050 initialized successfully");
     } else {
+        imuOK = false;
         Serial.println("# ERROR: MPU6050 not found at 0x68");
     }
+
 
 #if USE_TELEPLOT
     Serial.println("# MODE: TELEPLOT");

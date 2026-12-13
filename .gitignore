@@ -6,10 +6,6 @@ __pycache__/
 # PlatformIO
 .pio/
 
-# Experimental recordings
-recordings/
-recordings_test/
-
 # macOS
 .DS_Store
 

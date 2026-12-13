@@ -4,7 +4,7 @@
     "baud": 921600
   },
   "session": {
-    "subject_id": "S01",
+    "subject_id": "S02",
     "day": 1,
     "duration_sec": 30,
     "placement": "mid_sternum",

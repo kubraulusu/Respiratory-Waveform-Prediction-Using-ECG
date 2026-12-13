@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import argparse
 import json
 import math
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.signal import butter, filtfilt, find_peaks, welch
+from scipy.signal import butter, filtfilt, find_peaks, welch, sosfiltfilt, resample_poly
 from sklearn.decomposition import PCA
 
 TARGET_DAY: int | None = None
@@ -15,9 +16,11 @@ TARGET_DAY: int | None = None
 def bandpass_zero_phase(
     x: np.ndarray, low_hz: float, high_hz: float, fs: float, order: int = 2
 ) -> np.ndarray:
-    nyq = 0.5 * fs
-    b, a = butter(order, [low_hz / nyq, high_hz / nyq], btype="band")
-    return filtfilt(b, a, x, padlen=min(3 * max(len(a), len(b)), len(x) - 1))
+    x = np.asarray(x, dtype=float)
+    if not np.all(np.isfinite(x)):
+        raise ValueError("Nonfinite signal")
+    sos = butter(order, [low_hz, high_hz], fs=fs, btype="bandpass", output="sos")
+    return sosfiltfilt(sos, x)
 
 
 def check_timing(df: pd.DataFrame, nominal_fs: float = 250.0) -> dict:
@@ -117,7 +120,8 @@ def _band_power_metrics(
 
 def check_powerline_50hz_psd(sig: np.ndarray, fs: float = 250.0) -> dict:
     clean_sig = np.asarray(sig, dtype=float)
-    clean_sig = clean_sig[np.isfinite(clean_sig)]
+    if not np.all(np.isfinite(clean_sig)):
+        clean_sig = np.array([])
     if len(clean_sig) < int(2 * fs):
         return {
             "f50_ratio_vs_bg": np.nan,
@@ -140,8 +144,10 @@ def check_powerline_50hz_psd(sig: np.ndarray, fs: float = 250.0) -> dict:
     }
 
 
-def dominant_freq_hz(sig: np.ndarray, fs: float, fmin: float = 0.05, fmax: float = 1.0) -> float:
-    nperseg = min(len(sig), int(20 * fs))
+def dominant_freq_hz(sig: np.ndarray, fs: float, fmin: float = 0.05, fmax: float = 1.0, segment_sec: float = 60) -> float:
+    if not np.all(np.isfinite(sig)) or len(sig) == 0 or np.std(sig) < 1e-12:
+        return np.nan
+    nperseg = min(len(sig), int(segment_sec * fs))
     if nperseg < int(4 * fs):
         return np.nan
     freqs, psd = welch(sig, fs=fs, nperseg=nperseg)
@@ -181,14 +187,13 @@ def check_physiological_plausibility(
     resp_plausible = bool(not np.isnan(dom_resp_hz) and (0.05 <= dom_resp_hz <= 0.80))
 
     nk_quality_mean = np.nan
+    nk_quality_label = None
     if ecg_clean is not None and len(ecg_clean) >= int(2 * fs_ecg):
         try:
             import neurokit2 as nk  # type: ignore
 
             q_arr = nk.ecg_quality(ecg_clean, sampling_rate=int(fs_ecg), method="zhao2018")
-            q_num = pd.to_numeric(pd.Series(q_arr), errors="coerce").to_numpy(dtype=float)
-            if np.any(np.isfinite(q_num)):
-                nk_quality_mean = round(float(np.nanmean(q_num)), 4)
+            nk_quality_label = str(q_arr)
         except Exception:
             nk_quality_mean = np.nan
 
@@ -197,6 +202,7 @@ def check_physiological_plausibility(
         "hr_plausible": hr_plausible,
         "resp_plausible": resp_plausible,
         "nk_ecg_quality_mean": nk_quality_mean,
+        "nk_ecg_quality_label": nk_quality_label,
     }
 
 
@@ -237,8 +243,11 @@ def segment_windows(
     rows: list[dict] = []
 
     win_idx = 0
-    for start_idx in range(0, max(0, n_total - win_samples + 1), step_samples):
-        end_idx = start_idx + win_samples
+    starts = list(range(0, max(0, n_total - win_samples + 1), step_samples))
+    if n_total and (not starts or starts[-1] + win_samples < n_total):
+        starts.append(0 if not starts else starts[-1] + step_samples)
+    for start_idx in starts:
+        end_idx = min(n_total, start_idx + win_samples)
         seg = pc1_10hz[start_idx:end_idx]
         t_seg = t_10hz[start_idx:end_idx]
         p_seg = phase_10hz[start_idx:end_idx]
@@ -246,12 +255,15 @@ def segment_windows(
         phases_uniq, counts = np.unique(p_seg, return_counts=True)
         dom_phase = str(phases_uniq[int(np.argmax(counts))]) if len(phases_uniq) else "unknown"
 
-        segments.append(seg)
+        segments.append(np.pad(seg, (0, win_samples-len(seg)), constant_values=np.nan))
         rows.append({
             "window_idx": win_idx,
             "t_start_s": round(float(t_seg[0]), 3),
             "t_end_s": round(float(t_seg[-1]), 3),
             "phase": dom_phase,
+            "mixed_phase": len(phases_uniq) > 1,
+            "n_samples": len(seg),
+            "partial_window": len(seg) < win_samples,
             "pc1_mean": round(float(np.mean(seg)), 6),
             "pc1_std": round(float(np.std(seg, ddof=1)) if len(seg) > 1 else 0.0, 6),
             "pc1_ptp": round(float(np.ptp(seg)), 6),
@@ -287,14 +299,47 @@ def process_recording(
         "ax": check_powerline_50hz_psd(raw_ax, fs=fs_raw),
     }
 
-    imu_bp_250, pc1_10hz, explained_var_ratio, step = preprocess_imu_pca(
-        raw_ax, raw_ay, raw_az, fs_raw=fs_raw, fs_down=fs_imu_down
-    )
+    # Fail closed on discontinuities rather than silently compressing time.
+    if len(df) < int(4 * fs_raw):
+        raise ValueError("Recording too short")
+    idx = df["sample_idx"].to_numpy(dtype=np.int64)
+    if np.any(np.diff(idx) != 1) or np.any(dt_ms <= 0) or np.any(dt_ms > 1500/fs_raw):
+        raise ValueError("Timing discontinuity: raw CSV preserved; inspect gaps before filtering")
+    imu_raw = np.column_stack([raw_ax, raw_ay, raw_az])
+    ecg_valid = np.isfinite(raw_ecg) & (df["lead_off"].to_numpy() == 0)
+    imu_valid = np.all(np.isfinite(imu_raw), axis=1) & np.any(imu_raw != 0, axis=1)
+    if not np.all(imu_valid) or np.all(np.ptp(imu_raw, axis=0) == 0):
+        raise ValueError("Invalid or flatline IMU: raw CSV preserved")
+    if not np.all(ecg_valid):
+        raise ValueError("Invalid ECG or lead-off: raw CSV preserved; segment before filtering")
+    imu_bp_250 = np.column_stack([bandpass_zero_phase(x, .1, .5, fs_raw) for x in imu_raw.T])
+    pca = PCA(n_components=3)
+    components = pca.fit_transform(imu_bp_250)
+    step = int(round(fs_raw / fs_imu_down))
+    if step < 1 or not np.isclose(fs_raw / fs_imu_down, step):
+        raise ValueError("Expected integer downsampling ratio")
+    components_down = resample_poly(components, 1, step, axis=0)
+    pc1_10hz = components_down[:, 0]
+    explained_var_ratio = float(pca.explained_variance_ratio_[0])
     t_250hz = df["elapsed_s"].to_numpy(dtype=float)
     t_10hz = t_250hz[::step]
-    phase_10hz = df["phase"].to_numpy()[::step]
-
-    ecg_clean_250hz, r_peaks, rr_sec = extract_ecg_r_peaks(raw_ecg, fs=fs_raw)
+    phase_10hz = df["phase"].astype(str).to_numpy()[::step]
+    ecg_clean_250hz, r_peaks, _ = extract_ecg_r_peaks(raw_ecg, fs=fs_raw)
+    rr_sec = np.diff(t_250hz[r_peaks])
+    baseline = bandpass_zero_phase(raw_ecg, .1, .5, fs_raw)
+    phase_rows = []
+    cuts = np.r_[0, np.flatnonzero(phase_10hz[1:] != phase_10hz[:-1])+1, len(phase_10hz)]
+    target = pd.to_numeric(df.get("target_bpm", pd.Series(np.nan,index=df.index)), errors="coerce").to_numpy()[::step]
+    cue = pd.to_numeric(df.get("cue_amplitude", pd.Series(np.nan,index=df.index)), errors="coerce").to_numpy()[::step]
+    for a,b in zip(cuts[:-1],cuts[1:]):
+        x = pc1_10hz[a:b]; y = cue[a:b]; v = np.isfinite(y)
+        bpm = dominant_freq_hz(x, fs_imu_down, .1, .5)*60
+        targets = target[a:b]; targets = targets[np.isfinite(targets)]
+        goal = float(np.median(targets)) if len(targets) else np.nan
+        corr = np.corrcoef(x[v],y[v])[0,1] if len(targets) and v.sum()>2 and np.std(x[v])>0 and np.std(y[v])>0 else np.nan
+        phase_rows.append(dict(phase=phase_10hz[a],start_s=t_10hz[a],end_s=t_10hz[b-1],n_samples=b-a,target_bpm=goal,measured_bpm=bpm,error_bpm=bpm-goal,pc1_std=np.std(x),cue_correlation=corr,cue_abs_correlation=abs(corr)))
+    timing.update(missing_sample_indices=int(np.maximum(np.diff(idx)-1,0).sum()),duplicate_sample_indices=int(len(idx)-len(np.unique(idx))))
+    quality.update(imu_zero_rows=int(np.sum(np.all(imu_raw==0,axis=1))),joint_valid_samples=int(np.sum(ecg_valid & imu_valid)))
     dom_freq = dominant_freq_hz(pc1_10hz, fs=fs_imu_down, fmin=0.05, fmax=0.8)
     physio = check_physiological_plausibility(
         rr_sec, dom_freq, ecg_clean=ecg_clean_250hz, fs_ecg=fs_raw
@@ -305,6 +350,16 @@ def process_recording(
 
     return {
         "source_csv": str(Path(csv_path).name),
+        "phase_analysis": pd.DataFrame(phase_rows),
+        "extra_arrays": dict(sample_idx=idx, timestamp_us=ts_us, raw_ecg=raw_ecg,
+            imu_raw=imu_raw, imu_filtered=imu_bp_250, components_250hz=components,
+            components_10hz=components_down, pc1_250hz=components[:,0],
+            pca_weights=pca.components_, pca_mean=pca.mean_, pca_variance=pca.explained_variance_ratio_,
+            ecg_baseline_250hz=baseline, r_peak_times=t_250hz[r_peaks],
+            r_peak_amplitudes=ecg_clean_250hz[r_peaks], rr_intervals=rr_sec,
+            rr_valid=(rr_sec>.25)&(rr_sec<2), ecg_valid=ecg_valid, imu_valid=imu_valid,
+            joint_valid=ecg_valid & imu_valid, phase_10hz=phase_10hz.astype(str),
+            phase_250hz=df["phase"].astype(str).to_numpy(dtype=str), target_bpm_10hz=target, cue_amplitude_10hz=cue),
         "fs_raw": fs_raw,
         "dt_ms": dt_ms,
         "timing": timing,
@@ -342,11 +397,14 @@ def save_processed_outputs(res: dict, out_dir: Path) -> dict[str, Path]:
         t_10hz=res["t_10hz"],
         pc1_10hz=res["pc1_10hz"],
         seg_10hz=res["seg_10hz"],
+        **res["extra_arrays"],
     )
 
     win_csv_path = out_dir / "window_features.csv"
     res["win_features_df"].to_csv(win_csv_path, index=False)
 
+    phase_path = out_dir / "phase_analysis.csv"
+    res["phase_analysis"].to_csv(phase_path,index=False)
     summary_payload = {
         "source_csv": res["source_csv"],
         "timing": res["timing"],
@@ -366,12 +424,13 @@ def save_processed_outputs(res: dict, out_dir: Path) -> dict[str, Path]:
 
     return {
         "npz": npz_path,
+        "phase_analysis": phase_path,
         "window_features": win_csv_path,
         "summary": summary_path,
     }
 
 
-def save_15s_blocks(res: dict, out_dir: Path, block_sec: float = 15.0) -> list[Path]:
+def save_15s_blocks(res: dict, out_dir: Path, block_sec: float = 15.0, start_sec: float = 0.0, duration_sec: float = None,) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     saved: list[Path] = []
 
@@ -386,9 +445,20 @@ def save_15s_blocks(res: dict, out_dir: Path, block_sec: float = 15.0) -> list[P
     total_dur = float(t250[-1]) if len(t250) else 0.0
     n_blocks = max(1, int(math.ceil(total_dur / block_sec)))
 
+    if not 0 <= start_sec < total_dur:
+        raise ValueError("Invalid plot start time")
+
+    if duration_sec is not None and duration_sec <= 0:
+        raise ValueError("Duration must be positive")
+
+    end_sec = (total_dur if duration_sec is None else min(total_dur, start_sec + duration_sec))
+
+    n_blocks = int(math.ceil((end_sec - start_sec) / block_sec))
+
     for idx in range(n_blocks):
-        t0 = idx * block_sec
-        t1 = min(total_dur, t0 + block_sec) if total_dur > 0 else t0 + block_sec
+        t0 = start_sec + idx * block_sec
+        t1 = min(end_sec, t0 + block_sec)
+        
         if t1 <= t0:
             continue
 
@@ -517,7 +587,7 @@ def save_milestone2_summary_plots(res: dict, out_dir: Path) -> list[Path]:
 
 
 def summarize_recordings(rec_dir: Path, out_json: Path) -> list[dict]:
-    csv_files = sorted(rec_dir.glob("*.csv"))
+    csv_files = sorted(p for p in rec_dir.glob("*.csv") if not p.stem.endswith("_cue"))
     rows: list[dict] = []
     for csv_p in csv_files:
         r = process_recording(csv_p)
@@ -541,7 +611,7 @@ def summarize_recordings(rec_dir: Path, out_json: Path) -> list[dict]:
 
 
 def select_target_csv(rec_dir: Path, target_day: int | None = TARGET_DAY) -> Path:
-    rec_files = sorted(rec_dir.glob("*.csv"))
+    rec_files = sorted(p for p in rec_dir.glob("*.csv") if not p.stem.endswith("_cue"))
     if not rec_files:
         raise FileNotFoundError("No CSV files found in recordings/. Run record_session.py first.")
     if target_day is None:
@@ -555,30 +625,21 @@ def select_target_csv(rec_dir: Path, target_day: int | None = TARGET_DAY) -> Pat
 
 
 if __name__ == "__main__":
-    rec_dir = Path("recordings")
-    latest_csv = select_target_csv(rec_dir, target_day=TARGET_DAY)
-    print(f"Processing: {latest_csv}")
-    res = process_recording(latest_csv, window_sec=10.0, step_sec=5.0)
-
-    print("Timing & Jitter:", res["timing"])
-    print("Data Quality:", res["quality"])
-    print("50 Hz & 100 Hz PSD:", res["psd_50hz"])
-    print("Physiological Plausibility:", res["physio"])
-    print("PC1 explained variance ratio:", round(res["pca_pc1_explained_variance_ratio"], 4))
-    print("Dominant breathing freq (Hz):", round(res["dominant_resp_hz"], 3))
-    print("R peaks:", res["n_r_peaks"], "| Mean RR (s):", round(res["mean_rr_s"], 4))
-
-    proc_dir = Path("processed") / latest_csv.stem
-    saved_outputs = save_processed_outputs(res, proc_dir)
-    print("Saved processed outputs:", {k: str(v) for k, v in saved_outputs.items()})
-
-    plots_dir = Path("plots") / latest_csv.stem
-    block_plots = save_15s_blocks(res, plots_dir, block_sec=15.0)
-    summary_plots = save_milestone2_summary_plots(res, plots_dir)
-    print(f"Saved {len(block_plots) + len(summary_plots)} plot images to: {plots_dir}")
-
-    all_files = sorted(rec_dir.glob("*.csv"))
-    if len(all_files) >= 2:
-        rep_path = Path("processed") / "repeatability_summary.json"
-        summarize_recordings(rec_dir, rep_path)
-        print(f"Updated multi-recording summary: {rep_path}")
+    parser = argparse.ArgumentParser(description="Offline ECG/IMU preprocessing; raw files unchanged")
+    parser.add_argument("csv", nargs="?", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("processed"))
+    parser.add_argument("--plots", action="store_true", help="Generate original 15-second and summary plots")
+    parser.add_argument("--start", type=float, default=0, help="Plot start time in seconds",)
+    parser.add_argument("--duration", type=float, default=None, help="Plot duration in seconds",)
+    args = parser.parse_args()
+    latest_csv = args.csv or select_target_csv(Path("recordings"), TARGET_DAY)
+    res = process_recording(latest_csv)
+    paths = save_processed_outputs(res, args.output / latest_csv.stem)
+    print(res["timing"])
+    print(res["quality"])
+    print(res["phase_analysis"].to_string(index=False))
+    print(paths)
+    if args.plots:
+        plots_dir = args.output / latest_csv.stem / "plots"
+        save_15s_blocks(res, plots_dir, start_sec=args.start, duration_sec=args.duration,)
+        save_milestone2_summary_plots(res, plots_dir)

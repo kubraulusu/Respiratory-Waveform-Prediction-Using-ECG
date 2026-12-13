@@ -1,0 +1,75 @@
+{
+  "subject_id": "S02",
+  "day": 1,
+  "placement": "mid_sternum",
+  "posture": "seated_upright",
+  "serial_port": "/dev/cu.usbserial-210",
+  "baud_rate": 921600,
+  "fs_hz": 250,
+  "imu_range_g": 2,
+  "imu_dlpf_hz": 21,
+  "duration_target_s": 600.0,
+  "last_sample_elapsed_s": 599.9966699794968,
+  "expected_samples": 150000,
+  "rows_written": 150000,
+  "lead_off_rows": 0,
+  "usable_ratio": 1.0,
+  "start_utc": "2026-12-13T22:58:22.229367+00:00",
+  "phases": [
+    {
+      "start_s": 0.0,
+      "end_s": 120.0,
+      "name": "natural_breathing",
+      "bpm": null
+    },
+    {
+      "start_s": 120.0,
+      "end_s": 240.0,
+      "name": "slow_breathing",
+      "bpm": 10
+    },
+    {
+      "start_s": 240.0,
+      "end_s": 360.0,
+      "name": "paced_breathing",
+      "bpm": 12
+    },
+    {
+      "start_s": 360.0,
+      "end_s": 480.0,
+      "name": "faster_breathing",
+      "bpm": 15
+    },
+    {
+      "start_s": 480.0,
+      "end_s": 600.0,
+      "name": "natural_breathing",
+      "bpm": null
+    }
+  ],
+  "csv_file": "S02_day1_mid_sternum_20261213_235812.csv",
+  "clock_offset_s": 51150.4891711455,
+  "sync_rtt_ms": 4.168208994087763,
+  "sync_half_rtt_ms": 2.0841044970438816,
+  "sync_attempts": 20,
+  "sync_method": "minimum_rtt_midpoint",
+  "sync_start_time_s": 51163.5814011455,
+  "sync_end_time_s": 51772.046332540995,
+  "sync_interval_s": 608.4649313954942,
+  "final_clock_offset_s": 51150.490093541,
+  "final_sync_rtt_ms": 3.9837500007706694,
+  "clock_offset_change_ms": 0.9223954984918237,
+  "clock_drift_ppm": 1.5159386365559968,
+  "estimated_recording_drift_ms": 0.9095581338268568,
+  "drift_uncertainty_ms": 4.075979497429216,
+  "drift_measurement_error": null,
+  "experiment_start_mono_s": 51169.157404166,
+  "experiment_end_mono_s": 51769.157404166,
+  "timestamp_method": "device_clock_offset",
+  "cue_log_file": "cue_logs/S02_day1_mid_sternum_20261213_235812_cue.csv",
+  "cue_callback_rows": 18182,
+  "cue_timing_method": "matplotlib_callback_not_physical_display",
+  "worker_error": null,
+  "gui_error": null,
+  "stop_reason": "completed"
+}
