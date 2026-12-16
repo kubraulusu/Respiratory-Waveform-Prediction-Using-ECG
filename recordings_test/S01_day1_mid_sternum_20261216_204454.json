@@ -1,0 +1,75 @@
+{
+  "subject_id": "S01",
+  "day": 1,
+  "placement": "mid_sternum",
+  "posture": "seated_upright",
+  "serial_port": "COM5",
+  "baud_rate": 921600,
+  "fs_hz": 250,
+  "imu_range_g": 2,
+  "imu_dlpf_hz": 21,
+  "duration_target_s": 600.0,
+  "last_sample_elapsed_s": 598.109690000012,
+  "expected_samples": 150000,
+  "rows_written": 149528,
+  "lead_off_rows": 0,
+  "usable_ratio": 1.0,
+  "start_utc": "2026-12-16T19:45:06.165287+00:00",
+  "phases": [
+    {
+      "start_s": 0.0,
+      "end_s": 120.0,
+      "name": "natural_breathing",
+      "bpm": null
+    },
+    {
+      "start_s": 120.0,
+      "end_s": 240.0,
+      "name": "slow_breathing",
+      "bpm": 10
+    },
+    {
+      "start_s": 240.0,
+      "end_s": 360.0,
+      "name": "paced_breathing",
+      "bpm": 12
+    },
+    {
+      "start_s": 360.0,
+      "end_s": 480.0,
+      "name": "faster_breathing",
+      "bpm": 15
+    },
+    {
+      "start_s": 480.0,
+      "end_s": 600.0,
+      "name": "natural_breathing",
+      "bpm": null
+    }
+  ],
+  "csv_file": "S01_day1_mid_sternum_20261216_204454.csv",
+  "clock_offset_s": 344326.476787,
+  "sync_rtt_ms": 0.0,
+  "sync_half_rtt_ms": 0.0,
+  "sync_attempts": 20,
+  "sync_method": "minimum_rtt_midpoint",
+  "sync_start_time_s": 344328.375,
+  "sync_end_time_s": null,
+  "sync_interval_s": null,
+  "final_clock_offset_s": null,
+  "final_sync_rtt_ms": null,
+  "clock_offset_change_ms": null,
+  "clock_drift_ppm": null,
+  "estimated_recording_drift_ms": null,
+  "drift_uncertainty_ms": null,
+  "drift_measurement_error": null,
+  "experiment_start_mono_s": 344337.89,
+  "experiment_end_mono_s": 344937.89,
+  "timestamp_method": "device_clock_offset",
+  "cue_log_file": "cue_logs\\S01_day1_mid_sternum_20261216_204454_cue.csv",
+  "cue_callback_rows": 7750,
+  "cue_timing_method": "matplotlib_callback_not_physical_display",
+  "worker_error": null,
+  "gui_error": null,
+  "stop_reason": "receive_timeout"
+}

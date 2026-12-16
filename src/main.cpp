@@ -25,7 +25,6 @@
 // Set to 1 for live Teleplot visualization, 0 for clean CSV logging
 #define USE_TELEPLOT 0
 
-// -------------------- PIN & TIMING CONFIGURATION --------------------
 constexpr int PIN_ECG      = 1;
 constexpr int PIN_LO_PLUS  = 2;
 constexpr int PIN_LO_MINUS = 4;
@@ -35,7 +34,6 @@ constexpr int SCL_PIN = 9;
 
 constexpr uint64_t SAMPLE_PERIOD_US = 4000ULL; // 250 Hz
 
-// -------------------- GLOBAL OBJECTS & STATE --------------------
 Adafruit_MPU6050 mpu;
 bool imuOK = false;
 
@@ -60,20 +58,17 @@ void handleSyncCommand() {
     }
 }
 
-// -------------------- SETUP --------------------
 void setup() {
     Serial.setTxBufferSize(4096);
     Serial.begin(921600);
     while (!Serial && millis() < 2000) { ; }
 
-    // ECG pins & 12-bit calibrated ADC initialization
     pinMode(PIN_LO_PLUS, INPUT);
     pinMode(PIN_LO_MINUS, INPUT);
     analogReadResolution(12);
     analogSetPinAttenuation(PIN_ECG, ADC_11db); // Full ~0 - 3.1V range
     (void)analogReadMilliVolts(PIN_ECG);        // Dummy read to initialize ADC calibration
 
-    // I2C & MPU6050 initialization
     Wire.begin(SDA_PIN, SCL_PIN);
     Wire.setClock(100000);
 
@@ -101,7 +96,6 @@ void setup() {
     nextSampleUs = esp_timer_get_time() + SAMPLE_PERIOD_US;
 }
 
-// -------------------- MAIN LOOP --------------------
 void loop() {
 
     handleSyncCommand();
