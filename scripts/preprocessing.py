@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import matplotlib.pyplot as plt
+import neurokit2 as nk
 import numpy as np
 import pandas as pd
 from scipy.signal import butter, filtfilt, find_peaks, welch, sosfiltfilt, resample_poly
@@ -175,6 +176,36 @@ def extract_ecg_r_peaks(
     return ecg_clean, peaks, rr_sec
 
 
+def _compute_nk_ecg_quality(
+    ecg_clean: np.ndarray | None, fs_ecg: float
+) -> tuple[float | None, str | None]:
+    """Compute NeuroKit2 continuous quality mean (averageQRS) and label (zhao2018)."""
+    if ecg_clean is None or len(ecg_clean) < int(2 * fs_ecg):
+        return None, None
+
+    fs_int = int(fs_ecg)
+    nk_quality_mean: float | None = None
+    nk_quality_label: str | None = None
+
+    try:
+        q_scores = np.asarray(
+            nk.ecg_quality(ecg_clean, sampling_rate=fs_int, method="averageQRS"),
+            dtype=float,
+        )
+        if np.any(np.isfinite(q_scores)):
+            nk_quality_mean = round(float(np.nanmean(q_scores)), 4)
+    except Exception as exc:
+        print(f"[WARN] neurokit2 ecg_quality (averageQRS) failed: {exc}")
+
+    try:
+        q_label = nk.ecg_quality(ecg_clean, sampling_rate=fs_int, method="zhao2018")
+        nk_quality_label = str(q_label)
+    except Exception as exc:
+        print(f"[WARN] neurokit2 ecg_quality (zhao2018) failed: {exc}")
+
+    return nk_quality_mean, nk_quality_label
+
+
 def check_physiological_plausibility(
     rr_sec: np.ndarray,
     dom_resp_hz: float,
@@ -186,16 +217,7 @@ def check_physiological_plausibility(
     hr_plausible = bool(not np.isnan(mean_hr_bpm) and (35.0 <= mean_hr_bpm <= 220.0))
     resp_plausible = bool(not np.isnan(dom_resp_hz) and (0.05 <= dom_resp_hz <= 0.80))
 
-    nk_quality_mean = np.nan
-    nk_quality_label = None
-    if ecg_clean is not None and len(ecg_clean) >= int(2 * fs_ecg):
-        try:
-            import neurokit2 as nk  # type: ignore
-
-            q_arr = nk.ecg_quality(ecg_clean, sampling_rate=int(fs_ecg), method="zhao2018")
-            nk_quality_label = str(q_arr)
-        except Exception:
-            nk_quality_mean = np.nan
+    nk_quality_mean, nk_quality_label = _compute_nk_ecg_quality(ecg_clean, fs_ecg)
 
     return {
         "mean_hr_bpm": round(mean_hr_bpm, 2) if not np.isnan(mean_hr_bpm) else np.nan,

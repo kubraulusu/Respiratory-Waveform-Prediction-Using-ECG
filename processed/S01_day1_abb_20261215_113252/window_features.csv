@@ -1,0 +1,12 @@
+window_idx,t_start_s,t_end_s,phase,mixed_phase,n_samples,partial_window,pc1_mean,pc1_std,pc1_ptp,dom_freq_hz
+0,0.003,9.903,natural_breathing,False,100,False,-0.001871,0.104967,0.399123,0.2
+1,5.003,14.903,natural_breathing,True,100,False,-0.009867,0.05436,0.184783,0.3
+2,10.003,19.903,slow_breathing,True,100,False,-0.003524,0.059818,0.194253,0.2
+3,15.003,24.903,slow_breathing,True,100,False,-0.00846,0.067034,0.201407,0.2
+4,20.003,29.903,paced_breathing,True,100,False,0.000744,0.070225,0.200972,0.2
+5,25.003,34.903,paced_breathing,False,100,False,-0.001282,0.071243,0.217513,0.2
+6,30.003,39.903,paced_breathing,True,100,False,0.0094,0.06257,0.210811,0.2
+7,35.003,44.903,faster_breathing,True,100,False,0.002983,0.055612,0.176796,0.2
+8,40.003,49.903,faster_breathing,True,100,False,-0.008077,0.052495,0.176796,0.3
+9,45.003,54.903,natural_breathing,True,100,False,-0.005991,0.053862,0.170943,0.2
+10,50.003,59.903,natural_breathing,False,100,False,0.003245,0.05193,0.170943,0.2

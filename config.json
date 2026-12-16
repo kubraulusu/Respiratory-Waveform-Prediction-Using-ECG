@@ -6,8 +6,8 @@
   "session": {
     "subject_id": "S02",
     "day": 1,
-    "duration_sec": 600,
-    "placement": "mid_sternum",
+    "duration_sec": 60,
+    "placement": "upper_chest",
     "posture": "seated_upright",
     "out_dir": "recordings_test"
   },
@@ -26,31 +26,31 @@
   "phases": [
     {
       "start_s": 0.0,
-      "end_s": 120.0,
+      "end_s": 12.0,
       "name": "natural_breathing",
       "bpm": null
     },
     {
-      "start_s": 120.0,
-      "end_s": 240.0,
+      "start_s": 12.0,
+      "end_s": 24.0,
       "name": "slow_breathing",
       "bpm": 10
     },
     {
-      "start_s": 240.0,
-      "end_s": 360.0,
+      "start_s": 24.0,
+      "end_s": 36.0,
       "name": "paced_breathing",
       "bpm": 12
     },
     {
-      "start_s": 360.0,
-      "end_s": 480.0,
+      "start_s": 36.0,
+      "end_s": 48.0,
       "name": "faster_breathing",
       "bpm": 15
     },
     {
-      "start_s": 480.0,
-      "end_s": 600.0,
+      "start_s": 48.0,
+      "end_s": 60.0,
       "name": "natural_breathing",
       "bpm": null
     }

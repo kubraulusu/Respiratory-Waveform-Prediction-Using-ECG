@@ -41,7 +41,7 @@
     "mean_hr_bpm": 75.81,
     "hr_plausible": true,
     "resp_plausible": true,
-    "nk_ecg_quality_mean": NaN,
+    "nk_ecg_quality_mean": 0.9429,
     "nk_ecg_quality_label": "Barely acceptable"
   },
   "pca_pc1_explained_variance_ratio": 0.977056,

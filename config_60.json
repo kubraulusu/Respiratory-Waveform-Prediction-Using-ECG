@@ -1,0 +1,58 @@
+{
+  "serial": {
+    "port": "auto",
+    "baud": 921600
+  },
+  "session": {
+    "subject_id": "S02",
+    "day": 1,
+    "duration_sec": 60,
+    "placement": "mid_sternum",
+    "posture": "seated_upright",
+    "out_dir": "recordings_test"
+  },
+  "acquisition": {
+    "fs_hz": 250,
+    "imu_range_g": 2,
+    "imu_dlpf_hz": 21
+  },
+  "preprocessing": {
+    "fs_imu_down_hz": 10.0,
+    "window_sec": 10.0,
+    "step_sec": 5.0,
+    "block_sec": 15.0,
+    "target_day": null
+  },
+  "phases": [
+    {
+      "start_s": 0.0,
+      "end_s": 12.0,
+      "name": "natural_breathing",
+      "bpm": null
+    },
+    {
+      "start_s": 12.0,
+      "end_s": 24.0,
+      "name": "slow_breathing",
+      "bpm": 10
+    },
+    {
+      "start_s": 24.0,
+      "end_s": 36.0,
+      "name": "paced_breathing",
+      "bpm": 12
+    },
+    {
+      "start_s": 36.0,
+      "end_s": 48.0,
+      "name": "faster_breathing",
+      "bpm": 15
+    },
+    {
+      "start_s": 48.0,
+      "end_s": 60.0,
+      "name": "natural_breathing",
+      "bpm": null
+    }
+  ]
+}

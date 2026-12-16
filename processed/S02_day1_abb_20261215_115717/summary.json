@@ -1,0 +1,52 @@
+{
+  "source_csv": "S02_day1_abb_20261215_115717.csv",
+  "timing": {
+    "n_rows": 13791,
+    "nominal_fs_hz": 250.0,
+    "achieved_fs_hz": 250.0,
+    "median_dt_ms": 4.0,
+    "std_dt_ms": 0.0025,
+    "p95_dt_ms": 4.004,
+    "p99_dt_ms": 4.005,
+    "gaps_gt_6ms": 0,
+    "est_missing_samples": 0,
+    "est_missing_pct": 0.0,
+    "passes_1pct_rule": true,
+    "missing_sample_indices": 0,
+    "duplicate_sample_indices": 0
+  },
+  "quality": {
+    "lead_off_samples": 0,
+    "usable_samples": 13791,
+    "usable_ratio": 1.0,
+    "usable_pct": 100.0,
+    "imu_zero_rows": 0,
+    "joint_valid_samples": 13791
+  },
+  "psd_50hz": {
+    "ecg": {
+      "f50_ratio_vs_bg": 17.02,
+      "f50_snr_db": 12.31,
+      "f100_harmonic_ratio_vs_bg": 0.963,
+      "f100_harmonic_snr_db": -0.16
+    },
+    "ax": {
+      "f50_ratio_vs_bg": 0.949,
+      "f50_snr_db": -0.23,
+      "f100_harmonic_ratio_vs_bg": 0.925,
+      "f100_harmonic_snr_db": -0.34
+    }
+  },
+  "physio": {
+    "mean_hr_bpm": 75.59,
+    "hr_plausible": true,
+    "resp_plausible": true,
+    "nk_ecg_quality_mean": NaN,
+    "nk_ecg_quality_label": null
+  },
+  "pca_pc1_explained_variance_ratio": 0.98386,
+  "dominant_resp_hz": 0.1449,
+  "n_r_peaks": 70,
+  "mean_rr_s": 0.7937,
+  "n_windows": 11
+}
