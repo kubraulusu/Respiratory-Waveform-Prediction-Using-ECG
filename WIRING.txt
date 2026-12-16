@@ -1,0 +1,136 @@
+===============================================================================
+ WIRING: B4 MPU6050 (GY-521)  ->  ESP32-S3-DevKitC-1
+===============================================================================
+
+SAFETY FIRST
+  - During a recording on a person the board is powered only from a laptop
+    running on battery (charger unplugged) or from a power bank.
+  - No mains-powered equipment may be connected to the circuit while the
+    sensor is attached to a person.
+  - The MPU6050 module is not a medical device. No diagnosis from these signals.
+  - Wire everything with the USB cable unplugged. Power the module from 3V3,
+    never from 5V.
+
+
+1. CONNECTIONS
+--------------------------------------------------------------------------------------------
+
+GY-521 pin   Wire to        DevKitC header   Breadboard     Purpose
+-----------  -------------  ---------------  -------------  -------------------------------
+VCC          3V3                             + Rail         supply (3.3 V)
+GND          GND                             - Rail         common ground
+SCL          GPIO9          J1 pin 15        -              I2C clock
+SDA          GPIO8          J1 pin 12        -              I2C data
+XDA, XCL     (leave open)   -                -              auxiliary I2C, not used
+AD0          (leave open)   -                -              open/GND: address 0x68,
+                                                            3V3: address 0x69
+INT          (leave open)   -                -              interrupt, not used (polling)
+
+
+AD8232 pin   Wire to        DevKitC header   Breadboard     Purpose
+-----------  -------------  ---------------  -------------  -------------------------------
+GND          GND                             - Rail         common ground
+3.3V         3V3                             + Rail         supply (3.3 V only)
+OUTPUT       GPIO1          J3 pin 4         -              analog ECG signal -> ADC
+LO-          GPIO4          J1 pin 4         -              HIGH when RA electrode is off
+LO+          GPIO2          J3 pin 5         -              HIGH when LA electrode is off
+SDN          (leave open)   -                -              shutdown input, not used
+
+
+BREADBOARD POWER CONNECTIONS
+--------------------------------------------------------------------------------------------
+
+Breadboard   Wire to        DevKitC header   Purpose
+-----------  -------------  ---------------  -----------------------------------------------
++ Rail       3V3            J1 pin 1         shared 3.3 V power supply
+- Rail       GND            J1 pin 22        shared common ground
++ Rail       31             34
+- Rail       31             34
+
+Thirteen wires in total. Use short jumper wires and keep the OUTPUT wire away from
+the USB cable to pick up less noise.
+
+I2C is a bus: the MAX30102 (B2) can stay connected to the same SDA and SCL.
+
+2. DIAGRAM
+-------------------------------------------------------------------------------
+
+   Board seen from above, antenna at the top, USB ports at the bottom.
+   Only the pins used here are labelled with a connection.
+
+                       ESP32-S3-DevKitC-1
+                 J1                              J3
++ Rail     <-    [ 1] 3V3                GND [ 1]
+VCC        <-    [ 2] 3V3              TX/43 [ 2]
+                 [ 3] RST              RX/44 [ 3]
+LO-              [ 4] GPIO4            GPIO1 [ 4] -> OUTPUT 
+                 [ 5] GPIO5            GPIO2 [ 5] -> LO+
+                 [ 6] GPIO6           GPIO42 [ 6]
+                 [ 7] GPIO7           GPIO41 [ 7]
+                 [ 8] GPIO15          GPIO40 [ 8]
+                 [ 9] GPIO16          GPIO39 [ 9]
+                 [10] GPIO17          GPIO38 [10]
+                 [11] GPIO18          GPIO37 [11]
+SDA        <-    [12] GPIO8           GPIO36 [12]
+                 [13] GPIO3           GPIO35 [13]
+                 [14] GPIO46           GPIO0 [14]
+SCL        <-    [15] GPIO9           GPIO45 [15]
+                 [16] GPIO10          GPIO48 [16]
+                 [17] GPIO11          GPIO47 [17]
+                 [18] GPIO12          GPIO21 [18]
+                 [19] GPIO13          GPIO20 [19]
+                 [20] GPIO14          GPIO19 [20]
+                 [21] 5V  (NOT USED)     GND [21]
+- Rail     <-    [22] GND                GND [22] -> GY521 GND
+                 (two USB ports at this end: use the one labelled UART)
+
+        +---------------------------+
+        |  GY-521 (MPU6050)         |        axis directions are printed
+        |                           |        on the board:
+        |  VCC  o---- 3V3   ( 3V3  )|
+        |  GND  o---- GND   ( GND  )|              Y
+        |  SCL  o---- GPIO9 (J1-15) |              ^
+        |  SDA  o---- GPIO8 (J1-12) |              |
+        |  XDA  o     (open)        |              +---> X
+        |  XCL  o     (open)        |          Z points out of the board
+        |  AD0  o     (open)        |
+        |  INT  o     (open)        |
+        +---------------------------+
+
+        +-----------------------------+
+        |  AD8232 module              |
+        |                             |
+        |  GND    o---- GND  (- Rail) |
+        |  3.3V   o---- 3V3  (+ Rail) |      electrode cable
+        |  OUTPUT o---- GPIO1 (J3-4)  |      (3.5 mm jack)
+        |  LO-    o---- GPIO4 (J1-4)  |  ===[ ]======> RA, LA, RL
+        |  LO+    o---- GPIO2 (J3-5)  |
+        |  SDN    o     (open)        |
+        +-----------------------------+
+
+
+3. ELECTRODE PLACEMENT (single lead, chest)
+-------------------------------------------------------------------------------
+
+   Read the labels on the snap connectors of the cable (RA, LA, RL). Cable
+   colours differ between suppliers (for example SparkFun: RA black, LA blue,
+   RL red; many other kits: RA red, LA yellow, RL green), so trust the labels,
+   not the colours. If there are no labels, find out which snap belongs to which
+   jack contact with a continuity tester.
+
+             person, seen from the front
+
+                 RA o           o LA        RA: right side, below the collar bone
+                     \         /            LA: left side, below the collar bone
+                      \  ___  /
+                       |     |
+                       |     |
+                       |     |  o RL        RL: lower right side of the rib cage
+                       |_____|                  (or right hip). It is the
+                                                reference / driven electrode.
+
+   - Clean the skin (water or an alcohol wipe) and let it dry.
+   - Snap the electrodes onto the cable first, then stick them on.
+   - Sit still and relaxed; muscle activity and movement add noise.
+   - Alternative placement: RA and LA on the inner wrists, RL on the right
+     ankle (lead I on the limbs; smaller signal, more motion artefacts).
